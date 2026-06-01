@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">raptor p2p</string>
+    <string name="title_activity_main">raptor p2p</string>
+    <string name="package_name">com.gabrieleviola.p2pchat</string>
+    <string name="custom_url_scheme">com.gabrieleviola.p2pchat</string>
+</resources>
