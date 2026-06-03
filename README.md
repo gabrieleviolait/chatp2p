@@ -8,6 +8,22 @@ The current implementation is an early-stage prototype intended for research, ex
 
 ---
 
+## Download APK
+
+The latest experimental Android APK is available from the GitHub Releases page:
+
+➡️ **Download ChatP2P APK:**  
+https://github.com/gabrieleviolait/chatp2p/releases
+
+Current release:
+
+- `v0.1.0`
+- experimental APK
+- Android sideload installation required
+- not production-ready
+
+> This APK is provided for testing and research purposes only.
+
 ## Features
 
 Current prototype:
