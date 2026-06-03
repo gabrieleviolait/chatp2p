@@ -28,3 +28,13 @@ android/.gradle
 android/local.properties
 android/build
 android/app/build
+
+# Android release artifacts
+*.apk
+*.aab
+*.apks
+
+# Keystore / signing keys
+*.jks
+*.keystore
+key.properties

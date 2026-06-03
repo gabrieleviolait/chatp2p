@@ -127,16 +127,18 @@ Users are solely responsible for evaluating whether the software is appropriate 
 
 ---
 
-## License
-
-This project is released under the GNU Affero General Public License v3.0 (AGPL-3.0).
-
-See the LICENSE file for details.
-
-### Important Notice
+## Important Notice
 
 ChatP2P is an experimental privacy research project and should not be compared to mature systems such as Signal, Briar, Session, SimpleX, or other professionally audited messaging platforms.
 
 The project is currently a prototype under active development and has not undergone formal security audits, cryptographic review, independent code assessment, or large-scale real-world testing.
 
 Any security, privacy, anonymity, or metadata-resistance claims should be considered experimental and subject to change as the project evolves.
+
+---
+
+## License
+
+This project is released under the GNU Affero General Public License v3.0 (AGPL-3.0).
+
+See the LICENSE file for details.
