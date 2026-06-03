@@ -91,6 +91,11 @@ Examples include:
 * No formal security audit
 * No cryptographic review
 * No production hardening
+* Manual signaling only (Offer/Answer exchange)
+* Both peers must be online simultaneously
+* No signaling server
+* No DHT-based peer discovery
+* No automatic NAT traversal infrastructure
 
 ---
 
