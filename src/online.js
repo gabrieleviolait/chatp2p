@@ -1,5 +1,6 @@
 import "./style.css";
 import "./online.css";
+import {networkConfig, managedConfig, networkLabels} from "./network.js";
 import {random,b64,unb64,roomId,derive,seal,open,ephemeral,shared} from "./privacy.js";
 
 const app=document.querySelector("#app");
@@ -15,7 +16,23 @@ app.innerHTML=`<main class="container online">
       <div id="inviteBox" class="form-section" hidden><label for="invite">Link segreto <small>10 min</small></label><input id="invite" readonly spellcheck="false" autocomplete="off"><button id="copy" class="secondary">Copia link</button></div>
       <div id="joinBox" class="form-section"><label for="joinLink">Hai ricevuto un invito?</label><input id="joinLink" autocomplete="off" spellcheck="false" placeholder="Incolla il link"><button id="join" class="secondary">Entra nella chat</button></div>
       <p class="hint">Il link è una credenziale: condividilo solo con la persona desiderata, su un canale fidato.</p>
-      <details class="network-settings"><summary>Impostazioni di rete <span>TURN</span></summary><p>La modalità solo relay nasconde l’IP diretto al peer se un server TURN affidabile è disponibile. Il relay conosce comunque il tuo IP. Configura i dispositivi prima di connetterti.</p><label for="turnUrl">URL TURN</label><input id="turnUrl" spellcheck="false" placeholder="turns:relay.example:5349"><label for="turnUser">Nome utente</label><input id="turnUser" autocomplete="off"><label for="turnPass">Credenziale</label><input id="turnPass" type="password" autocomplete="off"><label class="checkbox-label"><input id="relay" type="checkbox"> Solo relay (nessun fallback diretto)</label></details>
+      <section class="network-settings" aria-label="Modalità di rete">
+        <h2>Modalità di rete</h2>
+        <fieldset class="network-modes"><legend class="sr-only">Scegli il trasporto</legend>
+          <label class="mode-option"><input type="radio" name="networkMode" value="standard" checked><span><strong>Standard</strong><small>P2P diretto · IP visibile al peer</small></span></label>
+          <label class="mode-option"><input type="radio" name="networkMode" value="advanced"><span><strong>Privacy avanzata</strong><small>Relay Cloudflare · nessun fallback diretto</small></span></label>
+          <label class="mode-option"><input type="radio" name="networkMode" value="custom"><span><strong>Personalizzata</strong><small>Server TURN a tua scelta</small></span></label>
+        </fieldset>
+        <p id="networkHelp" aria-live="polite"></p>
+        <div id="customTurn" hidden>
+          <label for="turnUrl">URL TURN</label><input id="turnUrl" spellcheck="false" autocomplete="off" placeholder="turns:relay.example:5349?transport=tcp">
+          <label for="turnUser">Nome utente TURN</label><input id="turnUser" autocomplete="off" spellcheck="false">
+          <label for="turnPass">Credenziale TURN</label><input id="turnPass" type="password" autocomplete="off">
+          <label class="checkbox-label"><input id="relay" type="checkbox" checked> Solo relay (consigliato per la privacy)</label>
+          <p>Ottieni URL, username e credenziale dal gestore TURN oppure configura un tuo server coturn. Non usare la chiave API del provider. I dati restano nel browser e non vengono inclusi nell’invito. Se disattivi solo relay, il peer può conoscere il tuo IP.</p>
+        </div>
+        <details class="network-guide"><summary>Guida: come funziona TURN?</summary><p>Standard usa STUN per tentare la connessione diretta, senza relay. Privacy avanzata richiede credenziali temporanee generate dal servizio e usa solo TURN; se non disponibile, la connessione si interrompe senza esporre il tuo IP direttamente al peer.</p><p>Per Personalizzata, chiedi al provider una credenziale ICE/TURN valida, inserisci l’indirizzo (es. turns:relay.example:5349?transport=tcp), username e password, poi crea o accetta l’invito. L’indirizzo di esempio non è un server funzionante. Ogni partecipante sceglie la propria modalità; entrambi devono selezionare solo relay per proteggere reciprocamente gli IP diretti. Un relay può osservare IP e metadati: TURN non è Tor.</p><a href="/network-guide.html" target="_blank" rel="noopener noreferrer">Documentazione completa ↗</a></details>
+      </section>
       <button id="stop" class="danger" disabled>Termina e cancella</button>
     </aside>
     <section class="card chat-panel" aria-label="Chat">
@@ -36,7 +53,7 @@ function add(text,kind="system"){
   $("messages").scrollTop=$("messages").scrollHeight;
 }
 function enabled(on){$("message").disabled=!on;$("send").disabled=!on;$("secure").textContent=on?"Cifratura attiva":"Non connesso";document.querySelector(".online").classList.toggle("is-connected",on);}
-function busy(on){document.querySelector(".online").classList.toggle("is-busy",on);$("create").disabled=on;$("join").disabled=on;$("stop").disabled=!on;for(const id of ["turnUrl","turnUser","turnPass","relay"])$(id).disabled=on;}
+function busy(on){document.querySelector(".online").classList.toggle("is-busy",on);$("create").disabled=on;$("join").disabled=on;$("stop").disabled=!on;for(const id of ["turnUrl","turnUser","turnPass","relay"])$(id).disabled=on;document.querySelectorAll('input[name="networkMode"]').forEach(el=>el.disabled=on);}
 function end(text="Sessione terminata."){
   const s=session;session=null;
   if(s){clearTimeout(s.timer);try{s.ws?.close();}catch{}try{s.pc?.close();}catch{}s.secret?.fill(0);}
@@ -52,13 +69,28 @@ function parseInvite(value){
   const secret=unb64(m[2]);if(secret.length!==32)throw Error("Invito non valido");
   return {room:m[1],secret};
 }
+function selectedMode(){return document.querySelector('input[name="networkMode"]:checked').value;}
+function updateNetwork(){
+  const mode=selectedMode();
+  $("customTurn").hidden=mode!=="custom";
+  $("networkHelp").textContent=mode==="standard"?"Usa STUN gratuito per collegarti direttamente. Non nasconde il tuo IP all’interlocutore.":mode==="advanced"?"Usa solo TURN Cloudflare, se attivato dal gestore. Nessun fallback diretto. Credenziali valide fino a un’ora.":"Usa il tuo relay di fiducia. Per nascondere il tuo IP diretto mantieni Solo relay attivo.";
+}
+document.querySelectorAll('input[name="networkMode"]').forEach(el=>el.addEventListener("change",updateNetwork));
+updateNetwork();
 function ice(){
-  const url=$("turnUrl").value.trim(),relay=$("relay").checked;
-  if(relay&&!url)throw Error("La modalità solo relay richiede un server TURN");
-  if(url&&!/^turns?:[a-zA-Z0-9.[\]:-]+(?:\?transport=(?:udp|tcp))?$/.test(url))throw Error("URL TURN non valido");
-  const servers=relay?[]:[{urls:"stun:stun.cloudflare.com:3478"}];
-  if(url)servers.push({urls:url,username:$("turnUser").value,credential:$("turnPass").value});
-  return {iceServers:servers,iceTransportPolicy:relay?"relay":"all"};
+  return networkConfig(selectedMode(),{url:$("turnUrl").value,username:$("turnUser").value,credential:$("turnPass").value,relay:$("relay").checked});
+}
+function requestTurn(s){
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{s.turnResult=null;reject(Error("Timeout del servizio TURN."));},15000);
+    s.turnResult=frame=>{clearTimeout(timer);s.turnResult=null; if(frame.type==="turn-error")reject(Error(frame.message||"TURN non disponibile."));else {try{resolve(managedConfig(frame.iceServers));}catch(e){reject(e);}}};
+    try{s.ws.send(JSON.stringify({type:"turn-request"}));}catch(e){clearTimeout(timer);s.turnResult=null;reject(e);}
+  });
+}
+function makePeer(s,config){
+  s.pc=new RTCPeerConnection(config);
+  if(s.role==="guest")s.pc.ondatachannel=e=>{if(e.channel.label==="chat"&&!s.ch)attach(s,e.channel);else e.channel.close();};
+  s.pc.onconnectionstatechange=()=>{if(s.pc.connectionState==="failed"||s.pc.connectionState==="closed")fail(s,"Connessione non riuscita o chiusa. Verifica la modalità di rete e crea un nuovo invito.");};
 }
 function gather(pc){
   if(pc.iceGatheringState==="complete")return Promise.resolve();
@@ -83,7 +115,7 @@ function attach(s,ch){
   ch.onopen=()=>{
     if(session!==s)return;
     if(!s.out||!s.in){fail(s,"Chiavi non pronte. Connessione chiusa.");return;}
-    s.connected=true;clearTimeout(s.timer);enabled(true);status("Connesso · canale WebRTC e AES-GCM attivi");
+    s.connected=true;clearTimeout(s.timer);enabled(true);status("Connesso · AES-GCM · "+networkLabels[s.mode]+(s.mode==="custom"?(s.config.iceTransportPolicy==="relay"?" / solo relay":" / fallback diretto consentito"):""));
     $("invite").value="";$("inviteBox").hidden=true;
     s.secret.fill(0);s.signalIn=null;s.signalOut=null;try{s.ws.close(1000,"Connected");}catch{}
     add("Sessione cifrata attiva. Nessuna cronologia salvata.");
@@ -104,6 +136,7 @@ function attach(s,ch){
 }
 async function sendSignal(s,type){
   await gather(s.pc);active(s);
+  if(s.config?.iceTransportPolicy==="relay"&&!/\btyp relay\b/.test(s.pc.localDescription.sdp))throw Error("Nessun candidato relay disponibile. Connessione interrotta senza fallback.");
   const frame=await seal(s.signalOut,{type,sdp:s.pc.localDescription.sdp,pub:s.pub},aad(s,"signal",s.role));active(s);
   s.ws.send(JSON.stringify({type:"sealed",...frame}));
 }
@@ -118,6 +151,8 @@ async function handle(s,event){
   if(f.type==="ready"&&!s.started){
     s.started=true;$("invite").value="";$("inviteBox").hidden=true;
     status("Negoziazione cifrata in corso…");
+    if(s.mode==="advanced"){status("Richiesta credenziali TURN temporanee…");s.config=await requestTurn(s);active(s);}
+    makePeer(s,s.config);
     if(s.role==="host"){
       attach(s,s.pc.createDataChannel("chat",{ordered:true}));
       await s.pc.setLocalDescription(await s.pc.createOffer());await sendSignal(s,"offer");
@@ -136,21 +171,21 @@ async function handle(s,event){
 }
 async function start(role,invite){
   if(session)return;
-  const config=ice();
+  const mode=selectedMode(),config=ice();
   if(!globalThis.crypto?.subtle||!globalThis.RTCPeerConnection)throw Error("Serve un browser compatibile in HTTPS");
-  const s={role,...invite,rx:0,tx:0,recv:Promise.resolve(),signals:Promise.resolve(),send:Promise.resolve()};
+  const s={role,...invite,mode,config,rx:0,tx:0,recv:Promise.resolve(),signals:Promise.resolve(),send:Promise.resolve()};
   session=s;busy(true);enabled(false);status("Apertura sessione…");
   try{
     s.timer=setTimeout(()=>fail(s,"Invito scaduto o connessione non riuscita. Crea un nuovo invito."),600000);
     s.signalOut=await derive(s.secret,new Uint8Array(32),"signal/"+s.room+"/"+role);
     s.signalIn=await derive(s.secret,new Uint8Array(32),"signal/"+s.room+"/"+other(s));
     s.eph=await ephemeral();s.pub=s.eph.pub;active(s);
-    s.pc=new RTCPeerConnection(config);
-    if(role==="guest")s.pc.ondatachannel=e=>{if(e.channel.label==="chat"&&!s.ch)attach(s,e.channel);else e.channel.close();};
-    s.pc.onconnectionstatechange=()=>{if(s.pc.connectionState==="failed"||s.pc.connectionState==="closed")fail(s,"Connessione non riuscita o chiusa. Prova un TURN se le reti sono restrittive.");};
     const u=new URL("/signal/"+s.room,location.origin);u.protocol=location.protocol==="https:"?"wss:":"ws:";u.searchParams.set("role",role);
     s.ws=new WebSocket(u);
-    s.ws.onmessage=e=>{s.signals=s.signals.then(()=>handle(s,e)).catch(()=>fail(s,"Negoziazione non valida o rete non raggiungibile. Crea un nuovo invito."));};
+    s.ws.onmessage=e=>{
+      if(s.turnResult&&typeof e.data==="string"&&e.data.length<20000){try{const frame=JSON.parse(e.data);if(frame.type==="turn-credentials"||frame.type==="turn-error"){s.turnResult(frame);return;}}catch{}}
+      s.signals=s.signals.then(()=>handle(s,e)).catch(error=>fail(s,error.message==="Session ended"?"Sessione terminata.":error.message||"Negoziazione non riuscita. Crea un nuovo invito."));
+    };
     s.ws.onclose=()=>{if(!s.connected&&!s.gotSignal)fail(s,"Invito non disponibile o signaling non raggiungibile.");};
     s.ws.onerror=()=>{if(!s.connected&&!s.gotSignal)fail(s,"Servizio di signaling non disponibile.");};
   }catch{fail(s,"Impossibile iniziare la sessione.");}
@@ -174,6 +209,6 @@ function send(){
 $("send").onclick=send;$("message").onkeydown=e=>{if(e.key==="Enter")send();};
 addEventListener("pagehide",()=>end());
 if(location.hash){
-  try{const invite=parseInvite(location.href);history.replaceState(null,"",location.pathname+location.search);$("joinLink").value=location.origin+location.pathname+"#v2."+invite.room+"."+b64(invite.secret);invite.secret.fill(0);status("Invito ricevuto. Premi Entra nella chat; puoi configurare il relay prima di entrare.");}
+  try{const invite=parseInvite(location.href);history.replaceState(null,"",location.pathname+location.search);$("joinLink").value=location.origin+location.pathname+"#v2."+invite.room+"."+b64(invite.secret);invite.secret.fill(0);status("Invito ricevuto. Scegli la modalità di rete e premi Entra nella chat.");}
   catch{history.replaceState(null,"",location.pathname+location.search);status("Invito non valido.");}
 }

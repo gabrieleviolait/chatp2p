@@ -2,7 +2,7 @@
 
 ## Online mode (experimental)
 
-The repository now includes a browser mode with secret-link invitations, encrypted signaling, ephemeral ECDH and directional AES-GCM message keys, with no central message storage. It requires a deployed Cloudflare Worker. Manual pairing remains available via `?legacy=1`. See [DEPLOY.md](DEPLOY.md) for deployment, threat model and acceptance tests. The descriptions below primarily refer to the original legacy prototype. Neither mode guarantees anonymity or has been independently audited.
+The repository now includes a browser mode with secret-link invitations, encrypted signaling, ephemeral ECDH and directional AES-GCM message keys, with no central message storage. It requires a deployed Cloudflare Worker. Manual pairing remains available via `?legacy=1`. Network modes: Standard (direct), Advanced Privacy (managed TURN, optional activation), and Custom (user-provided TURN). See the [user guide](https://chatp2p.spettro.workers.dev/network-guide.html) and [DEPLOY.md](DEPLOY.md) for deployment, threat model and acceptance tests. The descriptions below primarily refer to the original legacy prototype. Neither mode guarantees anonymity or has been independently audited.
 
 ChatP2P is an experimental peer-to-peer messaging application built with WebRTC and end-to-end encryption concepts.
 
