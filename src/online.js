@@ -1,6 +1,6 @@
 import "./style.css";
 import "./online.css";
-import {networkConfig, managedConfig, networkLabels} from "./network.js";
+import {networkConfig, networkLabels} from "./network.js";
 import {random,b64,unb64,roomId,derive,seal,open,ephemeral,shared} from "./privacy.js";
 
 const app=document.querySelector("#app");
@@ -20,7 +20,6 @@ app.innerHTML=`<main class="container online">
         <h2>Modalità di rete</h2>
         <fieldset class="network-modes"><legend class="sr-only">Scegli il trasporto</legend>
           <label class="mode-option"><input type="radio" name="networkMode" value="standard" checked><span><strong>Standard</strong><small>P2P diretto · IP visibile al peer</small></span></label>
-          <label class="mode-option"><input type="radio" name="networkMode" value="advanced"><span><strong>Privacy avanzata</strong><small>Relay Cloudflare · nessun fallback diretto</small></span></label>
           <label class="mode-option"><input type="radio" name="networkMode" value="custom"><span><strong>Personalizzata</strong><small>Server TURN a tua scelta</small></span></label>
         </fieldset>
         <p id="networkHelp" aria-live="polite"></p>
@@ -31,7 +30,7 @@ app.innerHTML=`<main class="container online">
           <label class="checkbox-label"><input id="relay" type="checkbox" checked> Solo relay (consigliato per la privacy)</label>
           <p>Ottieni URL, username e credenziale dal gestore TURN oppure configura un tuo server coturn. Non usare la chiave API del provider. I dati restano nel browser e non vengono inclusi nell’invito. Se disattivi solo relay, il peer può conoscere il tuo IP.</p>
         </div>
-        <details class="network-guide"><summary>Guida: come funziona TURN?</summary><p>Standard usa STUN per tentare la connessione diretta, senza relay. Privacy avanzata richiede credenziali temporanee generate dal servizio e usa solo TURN; se non disponibile, la connessione si interrompe senza esporre il tuo IP direttamente al peer.</p><p>Per Personalizzata, chiedi al provider una credenziale ICE/TURN valida, inserisci l’indirizzo (es. turns:relay.example:5349?transport=tcp), username e password, poi crea o accetta l’invito. L’indirizzo di esempio non è un server funzionante. Ogni partecipante sceglie la propria modalità; entrambi devono selezionare solo relay per proteggere reciprocamente gli IP diretti. Un relay può osservare IP e metadati: TURN non è Tor.</p><a href="/network-guide.html" target="_blank" rel="noopener noreferrer">Documentazione completa ↗</a></details>
+        <details class="network-guide"><summary>Guida: come funziona TURN?</summary><p>Standard usa STUN per tentare la connessione diretta, senza relay. ChatP2P non offre un relay TURN gestito: per usare un relay, scegli Personalizzata e fornisci le tue credenziali.</p><p>Per Personalizzata, chiedi al provider una credenziale ICE/TURN valida, inserisci l’indirizzo (es. turns:relay.example:5349?transport=tcp), username e password, poi crea o accetta l’invito. L’indirizzo di esempio non è un server funzionante. Ogni partecipante sceglie la propria modalità; entrambi devono selezionare solo relay per proteggere reciprocamente gli IP diretti. Un relay può osservare IP e metadati: TURN non è Tor.</p><a href="/network-guide.html" target="_blank" rel="noopener noreferrer">Documentazione completa ↗</a></details>
       </section>
       <button id="stop" class="danger" disabled>Termina e cancella</button>
     </aside>
@@ -73,19 +72,12 @@ function selectedMode(){return document.querySelector('input[name="networkMode"]
 function updateNetwork(){
   const mode=selectedMode();
   $("customTurn").hidden=mode!=="custom";
-  $("networkHelp").textContent=mode==="standard"?"Usa STUN gratuito per collegarti direttamente. Non nasconde il tuo IP all’interlocutore.":mode==="advanced"?"Usa solo TURN Cloudflare, se attivato dal gestore. Nessun fallback diretto. Credenziali valide fino a un’ora.":"Usa il tuo relay di fiducia. Per nascondere il tuo IP diretto mantieni Solo relay attivo.";
+  $("networkHelp").textContent=mode==="standard"?"Usa STUN gratuito per collegarti direttamente. Non nasconde il tuo IP all’interlocutore.":"Usa il tuo relay di fiducia. Per nascondere il tuo IP diretto mantieni Solo relay attivo.";
 }
 document.querySelectorAll('input[name="networkMode"]').forEach(el=>el.addEventListener("change",updateNetwork));
 updateNetwork();
 function ice(){
   return networkConfig(selectedMode(),{url:$("turnUrl").value,username:$("turnUser").value,credential:$("turnPass").value,relay:$("relay").checked});
-}
-function requestTurn(s){
-  return new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>{s.turnResult=null;reject(Error("Timeout del servizio TURN."));},15000);
-    s.turnResult=frame=>{clearTimeout(timer);s.turnResult=null; if(frame.type==="turn-error")reject(Error(frame.message||"TURN non disponibile."));else {try{resolve(managedConfig(frame.iceServers));}catch(e){reject(e);}}};
-    try{s.ws.send(JSON.stringify({type:"turn-request"}));}catch(e){clearTimeout(timer);s.turnResult=null;reject(e);}
-  });
 }
 function makePeer(s,config){
   s.pc=new RTCPeerConnection(config);
@@ -151,7 +143,6 @@ async function handle(s,event){
   if(f.type==="ready"&&!s.started){
     s.started=true;$("invite").value="";$("inviteBox").hidden=true;
     status("Negoziazione cifrata in corso…");
-    if(s.mode==="advanced"){status("Richiesta credenziali TURN temporanee…");s.config=await requestTurn(s);active(s);}
     makePeer(s,s.config);
     if(s.role==="host"){
       attach(s,s.pc.createDataChannel("chat",{ordered:true}));
@@ -183,7 +174,6 @@ async function start(role,invite){
     const u=new URL("/signal/"+s.room,location.origin);u.protocol=location.protocol==="https:"?"wss:":"ws:";u.searchParams.set("role",role);
     s.ws=new WebSocket(u);
     s.ws.onmessage=e=>{
-      if(s.turnResult&&typeof e.data==="string"&&e.data.length<20000){try{const frame=JSON.parse(e.data);if(frame.type==="turn-credentials"||frame.type==="turn-error"){s.turnResult(frame);return;}}catch{}}
       s.signals=s.signals.then(()=>handle(s,e)).catch(error=>fail(s,error.message==="Session ended"?"Sessione terminata.":error.message||"Negoziazione non riuscita. Crea un nuovo invito."));
     };
     s.ws.onclose=()=>{if(!s.connected&&!s.gotSignal)fail(s,"Invito non disponibile o signaling non raggiungibile.");};

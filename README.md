@@ -1,169 +1,91 @@
 # ChatP2P
 
-## Online mode (experimental)
+Experimental, privacy-oriented peer-to-peer messaging built on WebRTC DataChannels. No account is required, and the application does not maintain a central message archive.
 
-The repository now includes a browser mode with secret-link invitations, encrypted signaling, ephemeral ECDH and directional AES-GCM message keys, with no central message storage. It requires a deployed Cloudflare Worker. Manual pairing remains available via `?legacy=1`. Network modes: Standard (direct), Advanced Privacy (managed TURN, optional activation), and Custom (user-provided TURN). See the [user guide](https://chatp2p.spettro.workers.dev/network-guide.html) and [DEPLOY.md](DEPLOY.md) for deployment, threat model and acceptance tests. The descriptions below primarily refer to the original legacy prototype. Neither mode guarantees anonymity or has been independently audited.
+## Try ChatP2P online
 
-ChatP2P is an experimental peer-to-peer messaging application built with WebRTC and end-to-end encryption concepts.
+**[Launch ChatP2P — chatp2p.spettro.workers.dev](https://chatp2p.spettro.workers.dev/)**
 
-The project explores decentralized communication, direct peer connectivity, local identity management, and privacy-oriented messaging without relying on traditional centralized messaging infrastructures.
+- [Open the manual Zero Server mode](https://chatp2p.spettro.workers.dev/?legacy=1)
+- [Read the network and TURN configuration guide (Italian)](https://chatp2p.spettro.workers.dev/network-guide.html)
+- [Download the experimental Android APK](https://github.com/gabrieleviolait/chatp2p/releases)
 
-The current implementation is an early-stage prototype intended for research, experimentation, and learning purposes.
+> Research prototype. Not independently audited. No anonymity guarantee. Do not rely on ChatP2P for sensitive communications.
 
----
+## Getting started
 
-## Download APK
+1. Open the web application and select your network mode.
+2. Create a private chat.
+3. Share the temporary invitation link privately with the intended participant.
+4. The recipient opens the link, selects their network mode and joins.
+5. Keep both devices online and exchange messages after the encrypted channel is established.
+6. End the session to clear the local conversation from the interface.
 
-The latest experimental Android APK is available from the GitHub Releases page:
+The invitation is a bearer credential and expires after ten minutes for initial pairing. Anyone with the link may attempt to join. Share it over a trusted channel.
 
-➡️ **Download ChatP2P APK:**  
-https://github.com/gabrieleviolait/chatp2p/releases
+## Network modes
 
-Current release:
+| Mode | Transport | Privacy and requirements |
+| --- | --- | --- |
+| Standard | Direct WebRTC with STUN | No configuration; peers may learn each other's public IPs. Some networks prevent direct connectivity. |
+| Custom | User-supplied TURN | Provide a valid TURN URL, username and credential. Relay-only is enabled by default; disabling it permits direct connections. |
+| Zero Server / Legacy | Manual Offer/Answer | Original protocol, no signaling server and no configured ICE servers. The application key exchange is not authenticated. |
 
-- `v0.1.0`
-- experimental APK
-- Android sideload installation required
-- not production-ready
-
-> This APK is provided for testing and research purposes only.
-
-## Features
-
-Current prototype:
-
-* Peer-to-peer communication using WebRTC DataChannels
-* Manual peer pairing through Offer/Answer exchange
-* End-to-end encrypted message exchange
-* No central messaging server
-* Android APK support via Capacitor
-* Offline-distributable application package
-* Experimental privacy-focused architecture
-
-Planned features:
-
-* QR-based pairing
-* Persistent local identities
-* Trusted contacts
-* Encrypted local chat history
-* Metadata resistance techniques
-* Tor integration research
-* Privacy-first mobile UX
-* Anonymous invitation system
-
----
+ChatP2P does not provide a managed TURN service. Cloudflare STUN is used for Standard; it is not the TURN relay service. Both participants must use relay-only to protect both direct IP addresses from one another. TURN providers still know network metadata. TURN is not Tor.
 
 ## Architecture
 
-Current architecture:
-
 ```text
-User A
-   │
-Offer / Answer
-(QR or Code)
-   │
-User B
+Online pairing:
+Browser A <-- encrypted signaling --> Cloudflare Worker / Durable Object
+Browser B <-- encrypted signaling --> Cloudflare Worker / Durable Object
 
-      ▼
-
-WebRTC DataChannel
-      ▼
-Encrypted Messages
+Message transport:
+Browser A <====== WebRTC DTLS + application AES-GCM ======> Browser B
+                     direct or via user-supplied TURN
 ```
 
-No centralized message storage is currently used.
+The invitation secret is carried in the URL fragment, not the HTTP request. The online protocol uses ephemeral P-256 ECDH, HKDF-SHA-256 and directional AES-256-GCM keys. The invitation secret authenticates encrypted signaling, including the WebRTC session descriptions. This is not a verified real-world identity. The application does not persist chat messages; network operators may retain infrastructure metadata.
 
-Peers must exchange connection information manually and be online simultaneously.
+The legacy mode preserves manual Offer/Answer exchange and its original experimental encryption protocol.
 
----
+## Android APK
 
-## Project Goals
+The existing experimental Android release is available on [GitHub Releases](https://github.com/gabrieleviolait/chatp2p/releases). Release v0.1.0 uses the original manual pairing implementation and requires sideload installation. The hosted web interface includes newer features; the existing APK has not been rebuilt as part of these web updates.
 
-The long-term goal of ChatP2P is to explore:
+## Development and deployment
 
-* Decentralized communication
-* End-to-end encryption
-* Local-first identity systems
-* Privacy-preserving messaging
-* Metadata minimization
-* Tor-native communication models
-* Offline and resilient communication architectures
+```bash
+npm ci
+npm run build
+node --test tests/*.test.js
+npx wrangler dev
+```
 
-The project is heavily inspired by privacy-oriented communication systems and is intended as a research platform rather than a commercial product.
+See [DEPLOY.md](DEPLOY.md) for Cloudflare deployment, acceptance tests and the threat model. The frontend is served by Workers static assets; ephemeral signaling uses Durable Objects.
 
----
+## Roadmap
 
-## Current Limitations
+- QR invitations and improved mobile experience
+- Local identities and trusted contacts
+- Optional encrypted local history
+- Metadata minimization research
+- Tor-native transport research
+- Independent security and cryptographic review
 
-The current prototype has significant limitations.
+## Limitations and security notice
 
-Examples include:
-
-* Manual peer pairing
-* Limited NAT traversal
-* No automatic peer discovery
-* No offline messaging
-* No push notifications
-* No metadata protection
-* No anonymity guarantees
-* No Tor integration
-* No formal security audit
-* No cryptographic review
-* No production hardening
-* Manual signaling only (Offer/Answer exchange)
-* Both peers must be online simultaneously
-* No signaling server
-* No DHT-based peer discovery
-* No automatic NAT traversal infrastructure
-
----
-
-## Security Notice
-
-Although the project uses encryption mechanisms, security should not be assumed.
-
-This software has not undergone:
-
-* Professional security auditing
-* Penetration testing
-* Formal cryptographic review
-* Independent code review
-
-Users should assume vulnerabilities may exist.
-
----
+- Both participants must be online; no offline delivery or push notifications.
+- No anonymity or traffic-analysis resistance guarantee.
+- The web hosting provider must be trusted to deliver the intended client code.
+- The relay, network provider and signaling infrastructure may observe metadata.
+- No independent security audit or formal cryptographic review has been completed.
+- The protocol and implementation remain experimental and may contain vulnerabilities.
 
 ## Disclaimer
 
-This project is experimental and intended for educational and research purposes only.
-
-It is not production-ready and should not be used in environments where security, privacy, reliability, or legal compliance are required.
-
-The author is not responsible for misuse, damage, data loss, security incidents, or any consequences resulting from the use of this software.
-
-Use at your own risk.
-
-This project does not guarantee anonymity, confidentiality, metadata protection, or resistance against surveillance or traffic analysis.
-
-The presence of encryption features must not be interpreted as a guarantee of security.
-
-Users are solely responsible for evaluating whether the software is appropriate for their intended use.
-
----
-
-## Important Notice
-
-ChatP2P is an experimental privacy research project and should not be compared to mature systems such as Signal, Briar, Session, SimpleX, or other professionally audited messaging platforms.
-
-The project is currently a prototype under active development and has not undergone formal security audits, cryptographic review, independent code assessment, or large-scale real-world testing.
-
-Any security, privacy, anonymity, or metadata-resistance claims should be considered experimental and subject to change as the project evolves.
-
----
+ChatP2P is intended for educational, research and testing purposes. It is not production-ready and must not be relied on where security, privacy or availability is critical. Users are responsible for evaluating the suitability of the software and for lawful use. No guarantee of anonymity, confidentiality, metadata protection or resistance to surveillance is provided.
 
 ## License
 
-This project is released under the GNU Affero General Public License v3.0 (AGPL-3.0).
-
-See the LICENSE file for details.
+GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE).
