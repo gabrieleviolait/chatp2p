@@ -1,5 +1,9 @@
 # ChatP2P
 
+## Online mode (experimental)
+
+The repository now includes a browser mode with secret-link invitations, encrypted signaling, ephemeral ECDH and directional AES-GCM message keys, with no central message storage. It requires a deployed Cloudflare Worker. Manual pairing remains available via `?legacy=1`. See [DEPLOY.md](DEPLOY.md) for deployment, threat model and acceptance tests. The descriptions below primarily refer to the original legacy prototype. Neither mode guarantees anonymity or has been independently audited.
+
 ChatP2P is an experimental peer-to-peer messaging application built with WebRTC and end-to-end encryption concepts.
 
 The project explores decentralized communication, direct peer connectivity, local identity management, and privacy-oriented messaging without relying on traditional centralized messaging infrastructures.
