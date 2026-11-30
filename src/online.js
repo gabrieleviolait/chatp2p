@@ -3,17 +3,40 @@ import "./online.css";
 import {random,b64,unb64,roomId,derive,seal,open,ephemeral,shared} from "./privacy.js";
 
 const app=document.querySelector("#app");
-app.innerHTML='<main class="container online"><header><span class="eyebrow">CHATP2P / EXPERIMENTAL</span><h1>Chat privata, senza account.</h1><p>Un invito, due dispositivi. I messaggi restano tra i partecipanti.</p></header><section class="card"><h2>Connessione</h2><p id="status" role="status">Pronto per una nuova chat.</p><button id="create">Crea chat privata</button><button id="stop" disabled>Termina e cancella</button><div id="inviteBox" hidden><label for="invite">Invito segreto · valido fino a 10 minuti</label><input id="invite" readonly><button id="copy">Copia link</button></div><div id="joinBox"><label for="joinLink">Hai ricevuto un invito?</label><input id="joinLink" autocomplete="off" placeholder="Incolla link di invito"><button id="join">Entra nella chat</button></div><p class="hint">Il link è una credenziale: condividilo solo con la persona desiderata su un canale fidato. I peer e i provider di rete possono vedere metadati e indirizzi IP. Non è un sistema anonimo.</p><details><summary>Privacy di rete / TURN opzionale</summary><p>La modalità relay-only nasconde il tuo IP diretto al peer se un TURN affidabile è disponibile; il relay conosce il tuo IP. Configura entrambi i dispositivi prima della connessione.</p><label>URL TURN <input id="turnUrl" placeholder="turns:relay.example:5349"></label><label>Username <input id="turnUser" autocomplete="off"></label><label>Credenziale <input id="turnPass" type="password" autocomplete="off"></label><label><input id="relay" type="checkbox"> Solo relay (nessun fallback diretto)</label></details></section><section class="card"><h2>Messaggi <span id="secure"></span></h2><div id="messages" role="log" aria-live="polite"></div><div class="row"><input id="message" maxlength="4000" autocomplete="off" placeholder="Scrivi un messaggio" disabled><button id="send" disabled>Invia</button></div></section><footer class="site-footer"><a href="?legacy=1">Modalità legacy · Zero Server</a> · <a href="https://github.com/gabrieleviolait/chatp2p" rel="noreferrer">Codice sorgente</a><p>Prototipo non sottoposto ad audit. Non usare per comunicazioni sensibili.</p></footer></main>';
+app.innerHTML=`<main class="container online">
+  <header class="topbar"><a class="brand" href="./" aria-label="ChatP2P, pagina iniziale"><svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M7 20v5l5-5M23 12h3a3 3 0 0 1 3 3v9h-5l-4 4v-4h-5v-2M9 13h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Chat<span class="brand-accent">P2P</span></span></a><span class="mode-label">WEB / EXPERIMENTAL</span></header>
+  <div class="workspace">
+    <aside class="card session-panel" aria-label="Gestione sessione">
+      <div class="section-index">01 / SESSIONE</div>
+      <h1>Connessione privata</h1>
+      <p class="intro">Un invito, due partecipanti. Nessun account.</p>
+      <div class="connection-status"><span class="status-dot" aria-hidden="true"></span><p id="status" role="status">Pronto per una nuova chat.</p></div>
+      <button id="create" class="primary">Crea chat privata <span aria-hidden="true">+</span></button>
+      <div id="inviteBox" class="form-section" hidden><label for="invite">Link segreto <small>10 min</small></label><input id="invite" readonly spellcheck="false" autocomplete="off"><button id="copy" class="secondary">Copia link</button></div>
+      <div id="joinBox" class="form-section"><label for="joinLink">Hai ricevuto un invito?</label><input id="joinLink" autocomplete="off" spellcheck="false" placeholder="Incolla il link"><button id="join" class="secondary">Entra nella chat</button></div>
+      <p class="hint">Il link è una credenziale: condividilo solo con la persona desiderata, su un canale fidato.</p>
+      <details class="network-settings"><summary>Impostazioni di rete <span>TURN</span></summary><p>La modalità solo relay nasconde l’IP diretto al peer se un server TURN affidabile è disponibile. Il relay conosce comunque il tuo IP. Configura i dispositivi prima di connetterti.</p><label for="turnUrl">URL TURN</label><input id="turnUrl" spellcheck="false" placeholder="turns:relay.example:5349"><label for="turnUser">Nome utente</label><input id="turnUser" autocomplete="off"><label for="turnPass">Credenziale</label><input id="turnPass" type="password" autocomplete="off"><label class="checkbox-label"><input id="relay" type="checkbox"> Solo relay (nessun fallback diretto)</label></details>
+      <button id="stop" class="danger" disabled>Termina e cancella</button>
+    </aside>
+    <section class="card chat-panel" aria-label="Chat">
+      <div class="chat-header"><div><div class="section-index">02 / MESSAGGI</div><h2>Conversazione</h2></div><span id="secure" class="secure-status"></span></div>
+      <div class="chat-content"><div id="messages" role="log" aria-live="polite"></div><div class="empty-state" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect x="9" y="18" width="22" height="16" rx="3" stroke="currentColor" stroke-width="1.4"/><path d="M14 18v-6a6 6 0 0 1 12 0v6M20 24v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><strong>Nessun messaggio</strong><span>La conversazione inizia dopo la connessione.</span></div></div>
+      <div class="composer"><div class="row"><input id="message" aria-label="Messaggio" maxlength="4000" autocomplete="off" placeholder="Scrivi un messaggio" disabled><button id="send" class="primary" disabled>Invia <span aria-hidden="true">↗</span></button></div><p class="composer-note">Nessuna cronologia salvata dall’applicazione.</p></div>
+    </section>
+  </div>
+  <footer class="site-footer"><div class="footer-nav"><span>ChatP2P · AGPL-3.0</span><nav aria-label="Link del progetto"><a href="?legacy=1">Zero Server / Legacy</a><a href="https://github.com/gabrieleviolait/chatp2p" rel="noreferrer">Codice sorgente ↗</a></nav></div><p class="footer-warning">Prototipo non sottoposto ad audit. Non garantisce anonimato. Non usare per comunicazioni sensibili.</p><details class="disclaimer"><summary>Disclaimer e limiti di sicurezza</summary><p>ChatP2P è un progetto open source sperimentale, destinato a ricerca, formazione e test. Non è stato sottoposto a un audit indipendente di sicurezza o crittografico e non garantisce anonimato, riservatezza assoluta, disponibilità o protezione dei metadati. I peer, i relay e i fornitori di rete possono conoscere indirizzi IP e altri metadati. Chiunque possieda il link di invito può tentare di partecipare. Non utilizzare per comunicazioni sensibili o attività illecite. L’utilizzo avviene sotto la responsabilità dell’utente, nei limiti previsti dalla legge.</p></details></footer>
+</main>`;
 const $=id=>document.getElementById(id);
 let session=null;
 const status=t=>{$("status").textContent=t;};
+enabled(false);
 function add(text,kind="system"){
   const el=document.createElement("div");el.className="message "+kind;el.textContent=text;
   $("messages").append(el);while($("messages").children.length>200)$("messages").firstChild.remove();
   $("messages").scrollTop=$("messages").scrollHeight;
 }
-function enabled(on){$("message").disabled=!on;$("send").disabled=!on;$("secure").textContent=on?"· Cifratura attiva":"";}
-function busy(on){$("create").disabled=on;$("join").disabled=on;$("stop").disabled=!on;for(const id of ["turnUrl","turnUser","turnPass","relay"])$(id).disabled=on;}
+function enabled(on){$("message").disabled=!on;$("send").disabled=!on;$("secure").textContent=on?"Cifratura attiva":"Non connesso";document.querySelector(".online").classList.toggle("is-connected",on);}
+function busy(on){document.querySelector(".online").classList.toggle("is-busy",on);$("create").disabled=on;$("join").disabled=on;$("stop").disabled=!on;for(const id of ["turnUrl","turnUser","turnPass","relay"])$(id).disabled=on;}
 function end(text="Sessione terminata."){
   const s=session;session=null;
   if(s){clearTimeout(s.timer);try{s.ws?.close();}catch{}try{s.pc?.close();}catch{}s.secret?.fill(0);}

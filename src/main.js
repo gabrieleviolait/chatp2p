@@ -3,8 +3,8 @@ import "./style.css";
 const app = document.querySelector("#app");
 
 app.innerHTML = `
-  <main class="container">
-    <h1>P2P Chat Zero Server</h1>
+  <main class="container legacy">
+    <header class="topbar"><div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M7 20v5l5-5M23 12h3a3 3 0 0 1 3 3v9h-5l-4 4v-4h-5v-2M9 13h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Chat<span class="brand-accent">P2P</span></span></div><span class="mode-label">LEGACY / ZERO SERVER</span></header><h1>Pairing manuale</h1><p class="intro">Scambia Offer e Answer direttamente con il tuo interlocutore. La modalità legacy non autentica lo scambio delle chiavi.</p>
 
     <section class="card">
       <h2>1. Connessione</h2>
@@ -35,7 +35,7 @@ app.innerHTML = `
 
     <footer class="site-footer">
       <a href="https://www.gabrieleviola.it/" target="_blank" rel="noopener noreferrer">Creato da Gabriele Viola</a>
-    </footer>
+    <p class="footer-warning">Modalità sperimentale senza autenticazione crittografica dell’interlocutore. Non usare per comunicazioni sensibili.</p><details class="disclaimer"><summary>Disclaimer e limiti di sicurezza</summary><p>ChatP2P è un progetto open source sperimentale, destinato a ricerca, formazione e test. Non è stato sottoposto a un audit indipendente di sicurezza o crittografico e non garantisce anonimato, riservatezza assoluta, disponibilità o protezione dei metadati. I peer, i relay e i fornitori di rete possono conoscere indirizzi IP e altri metadati. Chiunque possieda il link di invito può tentare di partecipare. Non utilizzare per comunicazioni sensibili o attività illecite. L’utilizzo avviene sotto la responsabilità dell’utente, nei limiti previsti dalla legge.</p></details></footer>
   </main>
 `;
 
