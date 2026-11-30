@@ -20,10 +20,10 @@ button:hover:not(:disabled){background:#242424;border-color:#39ff6a}
 button:disabled{opacity:.42;cursor:not-allowed}
 .primary{color:#041007;background:var(--accent);border-color:var(--accent)}
 .primary:hover:not(:disabled){background:#6cff90;border-color:#6cff90}
-input:not([type=checkbox]),textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:5px;background:var(--field);color:var(--text);padding:11px 12px}
+input:not([type=checkbox]):not([type=radio]),textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:5px;background:var(--field);color:var(--text);padding:11px 12px}
 input::placeholder,textarea::placeholder{color:#828282}
 textarea{min-height:108px;resize:vertical;margin:8px 0;font:12px/1.5 var(--mono)}
-input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;flex-shrink:0}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:16px;height:16px;flex:0 0 16px;padding:0;margin:0}
 .row{display:flex;gap:8px;align-items:center}.row input{flex:1}
 #messages{height:320px;overflow:auto;padding:14px;background:var(--field);border:1px solid var(--line);border-radius:5px;margin-bottom:12px;scrollbar-color:#3d3d3d transparent}
 .message{width:fit-content;max-width:82%;padding:9px 13px;border-radius:7px;overflow-wrap:anywhere;white-space:pre-wrap;margin:0 0 9px;color:var(--text);font-size:14px}
@@ -43,7 +43,7 @@ input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;flex-shri
 /* Terminal palette: neutral black surfaces, one functional green accent. */
 .mode-label,.section-index{color:#7acb91}
 .card{border-radius:4px}
-button,input:not([type=checkbox]),textarea{border-radius:3px}
+button,input:not([type=checkbox]):not([type=radio]),textarea{border-radius:3px}
 .primary,.legacy #createOfferBtn,.legacy #sendBtn{font-family:var(--mono);font-weight:650}
 .primary:disabled,.legacy #sendBtn:disabled{background:#171717;color:#a5a5a5;border-color:#393939;opacity:1}
 button:disabled:not(.primary):not(#sendBtn){opacity:.55}
